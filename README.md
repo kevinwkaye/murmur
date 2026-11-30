@@ -1,8 +1,17 @@
-# Murmur v0.3.0
+# Murmur v0.3.1
 
 A stereo VST3 inspired by the way a certain two-channel ambient pedal behaves: an always-listening micro-looper, a Wet Channel of spatial effects, and a Clock that resamples everything in musical steps. Since v0.3 it also has **Murk**, a second mode inspired by that pedal's grumpier sibling. All DSP here is original code written from public descriptions of the pedals' behaviour.
 
-## What's new in v0.3.0
+## What's new in v0.3.1
+
+**Free time, like the pedal.** The looper no longer follows the tempo.
+
+- The always-listening loop is set by the Clock and Max Buffer only, as on the pedal: lower the Clock and it hears for longer. Before, any tempo (a tap on C, or Sync) cut it to one bar.
+- Length is a free knob again, and a loop you record with B is exactly as long as you played it. Neither rounds to beats any more.
+- Tapping C no longer switches Tempo Sync on. It turns the Time knob to the gap between your taps, like the tap on a delay pedal (Delay and Slip). Time stays a free knob. Tempo Sync still snaps Time to note values if you choose it yourself on the Tempo page.
+- Max Buffer starts at 4 s at a 64 kHz Clock (was 2 s), and 64 s at the lowest. Sets saved with the old 2 s, or with Sync left on Tap by a tap on C, open with the new behaviour.
+
+## What was new in v0.3.0
 
 ### Murk mode
 
@@ -26,7 +35,7 @@ Click the mode card next to the title, or hold footswitches B and C for a second
 ### Also new
 
 - **Footswitches and expression**, with no setup: see below.
-- **Loop record.** The LOOP button and footswitch B now record a fresh loop: tap to record, tap to play, tap to stop. Hold to overdub. Tempo synced, the loop rounds to whole beats. A+B together still loops what Murmur has just heard, like the original pedal.
+- **Loop record.** The LOOP button and footswitch B now record a fresh loop: tap to record, tap to play, tap to stop. Hold to overdub. The loop is as long as you played it. A+B together still loops what Murmur has just heard, like the original pedal.
 - **Keeper.** Click KEEP (or hold C+D) to log this moment with the last 8 seconds of audio. Right-click KEEP for notes and Export.
 - **Original pedal MIDI map** now answers only on its own channel, off by default, so it can't collide with the footswitch defaults.
 
@@ -45,7 +54,7 @@ Click the mode card next to the title, or hold footswitches B and C for a second
 | Interaction | Routing (In, Both, Loop), the looper records the Wet Channel while listening, Direct micro-loop blend, Channel Sync both ways |
 | Footswitches | A: tap for wet, hold to freeze. B: tap to record, play and stop a loop, hold to overdub. Latch makes hold a toggle |
 | Motion | Ramp or bounce any of Time, Wet Modify, Clock, Loop Modify and Length, with the five morphing waveforms, Top or Bottom sweep, or drive them from an expression value |
-| Tempo | Sync Delay and Slip time to note values and the looper to one bar, from Ableton's tempo or tap tempo |
+| Tempo | Sync Delay and Slip time to note values from Ableton's tempo or tap tempo (the looper stays free since 0.3.1) |
 | Synth Mode | MIDI notes play the Clock in semitones. Drone (the pedal's default), Gate or ADSR, glide, pitch bend, and a movable original-pitch note. Move Clock to leave |
 | MIDI | The pedal's MIDI CC map on its own channel (Pedal page, off by default), and program change 0, 1 and 2 for Live, B and A |
 | Presets | A / LIVE / B toggle like the pedal. Hold A or B to save into it |
@@ -72,7 +81,7 @@ Every footswitch does the same job in both modes; only the sound changes. Press 
 | A hold | Freeze (latches with Latch) | Same | Hold 0.45 s |
 | B tap | Loop: record, then play, then stop | Same | **One press per step: three to record, play and stop** |
 | B hold | Overdub (latches with Latch) | Same | Hold 0.45 s |
-| C tap | Tap tempo | Same | **Two or more taps to set a tempo** |
+| C tap | Tap the delay time (sets Time) | Same | **Two or more taps** |
 | C hold | Save to the current preset slot (A or B) | Same | Hold 0.45 s |
 | D tap | Next preset slot (A, Live, B) | Same | One press |
 | D hold | Previous preset slot | Same | Hold 0.45 s |

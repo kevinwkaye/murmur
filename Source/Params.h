@@ -205,7 +205,7 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
                                      AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; })));
     layout.add (std::make_unique<P> (ParameterID { ParamIDs::outGain, 1 }, "Output Gain", NormalisableRange<float> (-24.0f, 12.0f), 0.0f,
                                      AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; })));
-    layout.add (std::make_unique<P> (ParameterID { ParamIDs::bufferSeconds, 1 }, "Max Buffer", NormalisableRange<float> (1.0f, 32.0f, 0.0f, 0.5f), 2.0f,
+    layout.add (std::make_unique<P> (ParameterID { ParamIDs::bufferSeconds, 1 }, "Max Buffer", NormalisableRange<float> (1.0f, 32.0f, 0.0f, 0.5f), 4.0f,
                                      AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " s"; })));
     choice (ParamIDs::stepSet, "Clock Steps", { "Pedal", "Octaves", "Fourths & fifths", "Semitones" }, 0);
 

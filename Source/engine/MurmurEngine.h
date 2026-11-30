@@ -46,7 +46,7 @@ struct EngineParams
 
     // plugin extras
     float inGainDb = 0.0f, outGainDb = 0.0f;
-    float bufferSeconds = 2.0f;  // loop length at a 64 kHz clock (full length)
+    float bufferSeconds = 4.0f;  // loop length at a 64 kHz clock (full length); 0.3.1: 4 s, was 2 s
     int stepSet = 0;             // 0 pedal (11 stops), 1 octaves, 2 fourths and fifths, 3 semitones
 
     // ramping (the pedal's left dip-switch bank) and expression
@@ -308,28 +308,26 @@ private:
         if (p.sync == 2 && loop.isPlaying()) // wet follows loop: Time steps in divisions of the loop
             wp.syncLen = loop.length();
 
-        // ---- tempo sync: Time snaps to note values, the loop listens for one bar ----
+        // ---- tempo sync: only the Wet Channel's Time snaps to note values ----
+        // 0.3.1: the looper never follows tempo. As on the pedal, the Clock sets how much it
+        // hears, Length is a free knob and a recorded loop is as long as you played it.
+        // (0.3.0 cut the listening loop to one bar, stepped Length and rounded recordings
+        // to whole beats whenever a tempo was set, and a tap on C set one.)
         const bool murk = p.mode == 1;
         float beat = 0.0f;
+        tapeFraction = 0.0f;
         if (p.bpm > 0.0f)
         {
             static constexpr float noteBeats[6] = { 0.125f, 0.25f, 1.0f / 3.0f, 0.5f, 0.75f, 1.0f }; // 32nd .. quarter
             static constexpr float murkBeats[7] = { 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 6.0f, 8.0f };     // 16th .. double whole
-            static constexpr float lengthFrac[6] = { 1.0f / 32, 1.0f / 16, 1.0f / 8, 0.25f, 0.5f, 1.0f };
             const float secPerBeat = 60.0f / p.bpm;
             beat = secPerBeat * coreRate;
             const int ni = std::min (5, (int) (clampf (p.time, 0, 1) * 6.0f));
             wp.fixedLen = noteBeats[ni] * secPerBeat * coreRate;
             murkFixed = murkBeats[std::min (6, (int) (clampf (p.time, 0, 1) * 7.0f))] * beat;
-            if (p.sync != 1)
-                capacity = (int) clampf (4.0f * secPerBeat * coreRate, 256.0f, (float) (kMaxSeconds * kTopRate));
-            tapeFraction = lengthFrac[std::min (5, (int) (clampf (p.length, 0, 1) * 6.0f))];
         }
         else
-        {
-            tapeFraction = 0.0f;
             murkFixed = 0.0f;
-        }
 
         LoopChannel::Params lp;
         lp.mode = murk ? LoopChannel::Burst + clampInt (p.murkLoop, 0, 2) : p.loopMode;
@@ -338,7 +336,7 @@ private:
         lp.classic = ! murk && p.classic; lp.spread = loopSpread; lp.width = p.width;
         lp.fade = p.fade; lp.capacity = capacity; lp.coreRate = coreRate;
         lp.lengthFraction = murk ? 0.0f : tapeFraction;
-        lp.beat = beat;
+        lp.beat = 0.0f;      // recorded loops keep the length you played (0.3.1)
         lp.recording = p.loopRec && ! p.loopOn;
         lp.recordCapacity = (int) (kMaxSeconds * kTopRate);
 

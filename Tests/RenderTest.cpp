@@ -326,10 +326,29 @@ static int murkTests (const std::string& out, const std::function<Result (const 
             e.process (l.data() + i, r.data() + i, std::min (64, N - i), p);
         }
         const float secs = (float) e.getLoop().length() / 64000.0f;
-        const float want = bpm > 0.0f ? 2.0f : 1.9f; // synced: rounds to four beats
-        expect (std::fabs (secs - want) < 0.03f, std::string ("Loop record") + (bpm > 0 ? " at 120 BPM rounds to whole beats" : " keeps exactly what was recorded")
+        // 0.3.1: never rounded to beats, with or without a tempo
+        expect (std::fabs (secs - 1.9f) < 0.03f, std::string ("Loop record keeps exactly what was recorded") + (bpm > 0 ? " at 120 BPM" : "")
                                                    + " (" + std::to_string (secs) + " s)");
     }
+
+    // 0.3.1: the listening loop follows the Clock and Max Buffer, never the tempo, and Length
+    // is a free knob. Halving the Clock doubles the loop in seconds, as on the pedal.
+    for (float bpm : { 0.0f, 120.0f })
+        for (float clock : { 1.0f, 0.75f })
+        {
+            MurmurEngine e;
+            e.prepare (kFs);
+            EngineParams p;
+            p.bpm = bpm; p.clock = clock; p.bufferSeconds = 4.0f;
+            const int N = (int) (kFs * 0.5f);
+            std::vector<float> l, r;
+            makeInput (l, r, N);
+            for (int i = 0; i < N; i += 64) e.process (l.data() + i, r.data() + i, std::min (64, N - i), p);
+            const float secs = (float) e.getLoop().length() / e.uiClockHz.load();
+            const float want = 4.0f * 64000.0f / e.uiClockHz.load();
+            expect (std::fabs (secs - want) < 0.01f, "Listening loop at " + std::to_string ((int) (e.uiClockHz.load() / 1000)) + " kHz"
+                                                       + (bpm > 0 ? " with a tempo" : "") + " holds " + std::to_string (want) + " s (got " + std::to_string (secs) + " s)");
+        }
 
     // loop modes
     for (int mode = 0; mode < 3; ++mode)
@@ -453,7 +472,7 @@ int main (int argc, char** argv)
     check (run ("ramp_once_clock", 8, [] (float t, EngineParams& p) { p.wetOn = t > 1.0f; p.wetMode = 0; p.rampClock = true; p.bounce = false; p.rampSpeed = 0.2f; p.clock = 1.0f; }, out));
     check (run ("expression_wetmod", 8, [] (float t, EngineParams& p) { p.wetOn = true; p.wetMode = 0; p.rampWetMod = true; p.modSource = 1; p.expression = clampf (t / 8.0f, 0, 1); }, out));
     check (run ("tempo_sync_delay_8th", 8, [] (float, EngineParams& p) { p.wetOn = true; p.wetMode = 1; p.wetModify = 0.5f; p.bpm = 120.0f; p.time = 0.55f; }, out));
-    check (run ("tempo_sync_loop_bar", 10, [] (float t, EngineParams& p) { p.bpm = 120.0f; p.loopOn = t > 2.5f; p.loopMode = 1; p.length = 0.75f; }, out));
+    check (run ("tempo_loop_stays_free", 10, [] (float t, EngineParams& p) { p.bpm = 120.0f; p.loopOn = t > 2.5f; p.loopMode = 1; p.length = 0.75f; }, out));
     check (run ("synth_adsr_notes", 10, [] (float t, EngineParams& p) {
         static int last = -1;
         p.loopOn = t > 2.8f; p.loopMode = 2; p.loopModify = 0.5f; p.synthGate = 2;

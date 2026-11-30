@@ -40,7 +40,7 @@ public:
     const murmur::MurmurEngine& getEngine() const { return engine; }
 
     // ---- called from the editor (message thread) ----
-    void tapTempo();
+    void tapTempo (double at = -1.0);   // at: the time of the tap, else now
     void savePresetSlot (int slot);           // 0 = A, 2 = B, like holding the pedal's footswitches
     bool hasPresetSlot (int slot) const;
     void resetHiddenOptions();
@@ -155,6 +155,7 @@ private:
     std::atomic<float> uiExp { 0.0f };
 
     std::atomic<int> pendingTaps { 0 }, pendingProgram { -1 };
+    double footClock = -1.0;   // the time applyPendingChanges was last given
     std::atomic<float> hostBpm { 0.0f }; // Ableton's last reported tempo
     juce::Array<double> tapTimes;
     float lastClock = -1.0f;

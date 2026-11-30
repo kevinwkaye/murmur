@@ -280,10 +280,13 @@ void footswitchTests()
         r.tapSwitch (1);
         expect (! r.isOn (ParamIDs::loopOn) && ! r.isOn (ParamIDs::loopRec), "B tap a third time stops the loop");
 
-        // C: tap tempo, hold to save. D: next and previous preset slot
+        // C: taps set the delay Time (0.3.1: Sync stays off), hold to save. D: next and previous preset slot
+        setParam (r.proc, ParamIDs::wetMode, 1.0f);   // Delay
+        setParam (r.proc, ParamIDs::time, 0.1f);
         r.tapSwitch (2);
         r.tapSwitch (2);
-        expect (r.proc.apvts.getRawParameterValue (ParamIDs::tempoSync)->load() > 1.5f, "C taps set a tap tempo");
+        expect (std::lround (r.get (ParamIDs::tempoSync)) == 0, "C taps leave Tempo Sync off");
+        expect (r.get (ParamIDs::time) > 0.4f, "C taps turn the Time knob to the gap between them (got " + String (r.get (ParamIDs::time)) + ")");
         r.tapSwitch (3);
         expect (std::lround (r.get (ParamIDs::presetSlot)) == 2, "D tap goes to the next preset slot (Live to B)");
         r.holdSwitch (3, 0.6);

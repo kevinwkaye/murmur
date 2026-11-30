@@ -59,6 +59,7 @@ MurmurProcessor::MurmurProcessor()
         instances.add (this);
     }
     focused.store (this);
+    apvts.state.setProperty ("freeTime", true, nullptr);   // 0.3.1 state (see setStateInformation)
     startTimerHz (100);
 }
 
@@ -454,6 +455,7 @@ void MurmurProcessor::drainPedal (AbstractFifo& q, std::array<PedalMsg, 256>& fr
 
 void MurmurProcessor::applyPendingChanges (double now)
 {
+    footClock = now;
     // pedal settings changed by another copy, or another Flip Fella plugin: pick them up
     if (now >= nextSettingsCheck)
     {
@@ -522,7 +524,7 @@ void MurmurProcessor::applyPendingChanges (double now)
     }
 
     for (int t = pendingTaps.exchange (0); t > 0; --t)
-        tapTempo();
+        tapTempo (now);
 
     // Program change 0 = live, 1 = right slot (B), 2 = left slot (A), as on the pedal
     const int pc = pendingProgram.exchange (-1);
@@ -652,7 +654,7 @@ void MurmurProcessor::switchMode()
 // =====================================================================================
 String MurmurProcessor::tapJob (int, int sw)
 {
-    static const char* jobs[4] = { "WET ON / OFF", "REC / PLAY / STOP", "TAP TEMPO", "NEXT PRESET" };
+    static const char* jobs[4] = { "WET ON / OFF", "REC / PLAY / STOP", "TAP TIME", "NEXT PRESET" };
     return jobs[jlimit (0, 3, sw)];
 }
 
@@ -800,7 +802,7 @@ void MurmurProcessor::onFootEvent (int sw, FootswitchLogic::Event e)
     else if (sw == 2) // C: tap tempo, hold to save
     {
         if (e == E::Tap)
-            tapTempo();
+            tapTempo (footClock);
         else if (e == E::HoldStart)
         {
             const int slot = idx (ParamIDs::presetSlot);
@@ -1049,9 +1051,9 @@ float MurmurProcessor::currentBpm() const
     }
 }
 
-void MurmurProcessor::tapTempo()
+void MurmurProcessor::tapTempo (double at)
 {
-    const double now = nowSeconds();
+    const double now = at >= 0.0 ? at : nowSeconds();
     if (! tapTimes.isEmpty() && now - tapTimes.getLast() > 2.0)
         tapTimes.clear();
     tapTimes.add (now);
@@ -1061,11 +1063,29 @@ void MurmurProcessor::tapTempo()
     {
         const double avg = (tapTimes.getLast() - tapTimes.getFirst()) / (tapTimes.size() - 1);
         setNow (ParamIDs::tapBpm, (float) jlimit (40.0, 240.0, 60.0 / avg));
-        if (idx (ParamIDs::tempoSync) != 2)
-            setNow (ParamIDs::tempoSync, 2.0f);
-        say ("TEMPO " + String (roundToInt (jlimit (40.0, 240.0, 60.0 / avg))) + " BPM");
+        // 0.3.1: tapping no longer switches Tempo Sync on (that stepped Time and Length and cut
+        // the loop to a bar). Unless you chose Sync yourself, it turns the Time knob to the gap
+        // between your taps, like a tap on a delay, and the knob stays free.
+        if (idx (ParamIDs::tempoSync) != 0)
+        {
+            say ("TEMPO " + String (roundToInt (jlimit (40.0, 240.0, 60.0 / avg))) + " BPM");
+            return;
+        }
+        const int wet = idx (ParamIDs::wetMode);
+        if (currentMode() != 0 || wet == 0)
+        {
+            say ("TAP SETS TIME IN DELAY AND SLIP");
+            return;
+        }
+        const float core = std::max (1000.0f, engine.uiClockHz.load());
+        const float samples = (float) avg * core;
+        const float t = wet == 1 ? std::log2 (samples / 256.0f) / 8.8f    // Delay: 256 x 2^(8.8 t) core samples
+                                 : std::log2 (samples / 128.0f) / 9.0f;   // Slip: 128 x 2^(9 t)
+        setNow (ParamIDs::time, jlimit (0.0f, 1.0f, t));
+        const float secs = (wet == 1 ? 256.0f * std::exp2 (8.8f * jlimit (0.0f, 1.0f, t)) : 128.0f * std::exp2 (9.0f * jlimit (0.0f, 1.0f, t))) / core;
+        say ("TIME " + String (roundToInt (secs * 1000.0f)) + " MS");
     }
-    else say ("TAP AGAIN FOR TEMPO");
+    else say ("TAP AGAIN FOR TIME");
 }
 
 AudioProcessorEditor* MurmurProcessor::createEditor()
@@ -1086,6 +1106,15 @@ void MurmurProcessor::setStateInformation (const void* data, int sizeInBytes)
         if (xml->hasTagName (apvts.state.getType()))
         {
             apvts.replaceState (ValueTree::fromXml (*xml));
+            // Before 0.3.1 a tap on C switched Tempo Sync to Tap without asking, which stepped
+            // Time and cut the loop to a bar. Saved sets and Keystone come back free.
+            if (! apvts.state.hasProperty ("freeTime"))
+            {
+                if (idx (ParamIDs::tempoSync) == 2) setNow (ParamIDs::tempoSync, 0.0f);
+                // and the listening loop's old default, 2 s at a 64 kHz Clock, becomes 4 s
+                if (std::abs (f (ParamIDs::bufferSeconds) - 2.0f) < 0.01f) setNow (ParamIDs::bufferSeconds, 4.0f);
+                apvts.state.setProperty ("freeTime", true, nullptr);
+            }
             lastSlot = idx (ParamIDs::presetSlot); // don't re-apply a preset on load
             lastMode = idx (ParamIDs::mode);       // or swap the mode's settings
         }

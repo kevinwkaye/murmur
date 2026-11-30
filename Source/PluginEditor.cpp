@@ -744,7 +744,7 @@ void ActionsOverlay::paint (Graphics& g)
     static const Row rows[7] = {
         { "A", "Tap turns the wet sound on or off. Hold to freeze it.", "Same: tap for wet on or off, hold to freeze it." },
         { "B", "Tap to record a loop, tap to play it, tap to stop. Hold to add a layer.", "Same: record, play, stop. Hold to add a layer." },
-        { "C", "Tap in the tempo. Hold to save the sound to this preset.", "Same: tap the tempo, hold to save." },
+        { "C", "Tap the delay time: two or more taps set Time. Hold to save the sound to this preset.", "Same: tap the time, hold to save." },
         { "D", "Tap for the next preset. Hold for the previous one.", "Same: tap next, hold previous." },
         { "A+B", "Tap both together: both sounds on or off at once.", "Same." },
         { "B+C", "Hold both for a second: switch to Murk.", "Hold both for a second: switch back to Murmur." },
